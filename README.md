@@ -45,7 +45,9 @@ JobTarget 面向正在准备具体岗位面试的人，覆盖校招、社招和�
 
 ## 第一次怎么用
 
-当前试用平台为 **Apple Silicon Mac**。如果已拿到试用包，直接打开 `JobTarget.app`。从源码体验可跳到[本地开发与打包](#本地开发与打包)。开始聊天前，准备一个模型服务商的 API Key 和一份你感兴趣的岗位说明即可。
+[下载 v0.1.0 · Apple Silicon Mac（ZIP）](https://github.com/agentlinker/JobTarget/releases/download/v0.1.0/JobTarget-0.1.0-macos-arm64.zip) · [首次打开说明与 SHA-256 校验值](https://github.com/agentlinker/JobTarget/releases/tag/v0.1.0)
+
+解压后，将 `JobTarget.app` 拖入「应用程序」并打开。首次启动如遇开发者验证提示，请参阅上方发布说明。从源码体验可跳到[本地开发与打包](#本地开发与打包)。开始聊天前，准备一个模型服务商的 API Key 和一份你感兴趣的岗位说明即可。
 
 1. **连接模型。** 打开「模型设置」，选择 OpenAI、Anthropic、DeepSeek 或自定义服务。使用厂商预设时，填入 API Key，点击「连接并开始聊天」。验证通过后会回到会话。连接测试和后续对话按服务商规则计费。
 2. **告诉教练你要准备什么。** 在「教练」里贴入 JD，附上简历，或直接讲一段真实经历，再说说面试时间和每天能用多久。教练会在对话里询问还缺的信息。核对后点「确认保存」，顶部对应的准备项会打勾。
