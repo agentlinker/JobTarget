@@ -1,0 +1,32 @@
+{
+  "name": "jobtarget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "tauri": "tauri",
+    "smoke": "node scripts/smoke.mjs",
+    "predev": "node scripts/pdf-assets.mjs",
+    "prebuild": "node scripts/pdf-assets.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@earendil-works/pi-ai": "1.7.0",
+    "@tauri-apps/api": "^2",
+    "frappe-gantt": "^1.2.2",
+    "openai": "^7.44.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^6",
+    "vite": "^8"
+  }
+}

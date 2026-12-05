@@ -1,0 +1,31 @@
+[package]
+name = "jobtarget"
+version = "0.1.0"
+edition = "2021"
+[build-dependencies]
+cc = "1"
+tauri-build = { version = "2", features = [] }
+[dependencies]
+jiff = "0.2.46"
+base64 = "0.22"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "stream", "system-proxy"] }
+tokio = { version = "1", features = ["macros", "sync"] }
+tokio-util = "0.7"
+tauri-plugin-dialog = "2"
+tempfile = "3"
+[features]
+smoke = []
+custom-protocol = ["tauri/custom-protocol"]
+
+[dependencies.tokio-tungstenite]
+version = "0.28"
+features = ["native-tls"]
+[dependencies.futures-util]
+version = "0.3"
+features = ["sink"]

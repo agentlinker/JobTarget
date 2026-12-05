@@ -1,0 +1,91 @@
+import {invoke} from "@tauri-apps/api/core";
+import {chat,history} from "./agent";
+import {command} from "./library";
+import {scheduleDraft,goalPlans,planWrite} from "./planning";
+import {projectDraft,projectHistory} from "./project-workspace";
+import {practiceRecords} from "./review-workspace";
+import {addDays} from "./core/calendar";
+import type {Goal} from "./core/models";
+import type {StudyGuide} from "./core/study-guides";
+
+function check(ok:unknown,reason:string){if(!ok)throw Error(reason)}
+async function rejects(fn:()=>Promise<unknown>,reason:string){let failed=false;try{await fn()}catch{failed=true}check(failed,reason)}
+const snapshot=()=>invoke<{goals:Goal[]}>("preparation");
+const guides=(goalId:string)=>invoke<StudyGuide[]>("guide_history",{goalId});
+const button=(label:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent===label);
+async function waitFor(fn:()=>unknown,reason:string){for(let i=0;i<120;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error(reason)}
+export async function projectSmoke(reopen:boolean){
+ const title="后端社招 · 订单系统";
+ const getGoal=async()=>(await snapshot()).goals.find(g=>g.name===title)!;
+ if(reopen){
+   const goal=await getGoal(),projects=await projectHistory(goal.id),records=await practiceRecords(goal.id),guideRows=await guides(goal.id);
+   check(projects.projects.length===2&&projects.projectBriefs.length===2,"项目或表达修订重开不一致");
+   check(guideRows.length===2&&records.some(r=>r.guideId===guideRows[0].id&&r.assessments[0].level==="independent"),"原答、导学版本或反馈未保留");
+   return;
+ }
+ const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const goalId=await planWrite("createGoal",{name:title,description:"准备交易后端工程师岗位",timezone:"Asia/Shanghai",calendar:{startDate:day,endDate:addDays(day,10),weeklyMinutes:Array(7).fill(60),exceptions:{}}});
+ await planWrite("saveJob",{goalId,company:"示例电商",title:"高级后端工程师",expectedVersion:0,jd:{content:"负责订单一致性",source:"JD",expectedVersion:0}});
+ const quote="我为订单消费增加了幂等键";
+ const material={goalId,kind:"resume",title:"基础简历",content:quote,source:"本人",expectedVersion:0};
+ const mid=await planWrite("saveMaterial",material);
+ const fact=(id:string,kind:string,statement:string,status:string)=>({id,kind,statement,status,source:"故障复盘",evidence:status==="evidenced"?"代码审查记录":""});
+ const p={goalId,expectedVersion:0,projectId:null,title:"订单消息重复处理",changeReason:"首次记录",facts:[fact("context","context","重试可能造成重复消费","stated"),fact("personal","personal",quote,"evidenced"),fact("team","team","团队负责流量回放","stated"),fact("metric","outcome","延迟改善比例待核实","unknown")]};
+ const pid=await planWrite("saveProject",p);
+ const cid=await command<string>("create",{goalId,subject:{kind:"project",id:pid}});
+ await chat("根据关联项目整理表达提纲和追问并保存",{start(){},delta(){},tool(){}},false,undefined,{}, {id:cid,title:"订单深挖",goalId});
+ const [brief]=(await projectHistory(goalId)).projectBriefs;
+ check((await history(cid)).at(-1)?.answer.includes("已保存")&&brief.projectId===pid&&brief.sections[0].factIds.includes("personal"),"项目提纲未续接模型回执");
+ const id=await invoke<number>("begin",{message:"核对项目依据和导学",conversationId:cid});
+ const tool=async(name:string,args:object)=>{const r=JSON.parse(await invoke<string>("coach_tool",{id,callId:crypto.randomUUID(),name,args}));if(!r.ok)throw Error(r.error);return r.result};
+ const ctx=await tool("read_intake_state",{});check(ctx.subject.kind==="project"&&ctx.subject.id===pid,"专属讨论没有关联该项目");
+ await rejects(()=>tool("save_project_brief",{...brief,sections:[{heading:"成果",text:"臆测数字",factIds:["metric"]}]}),"未知数据被写入表达段落");
+ const revised=await planWrite("reviseProjectBrief",{goalId,sourceBriefId:brief.id,projectVersion:1,reason:"澄清责任",sections:brief.sections,followups:brief.followups});
+ const base={id:"warmup",title:"订单一致性梳理",topicId:"事件处理",kind:"reading" as const,minutes:8,priority:1,dependencies:[],acceptance:"给出一个反例",rationale:"对应 JD",stage:"复习"};
+ const first=await planWrite("savePlanDraft",await scheduleDraft(await getGoal(),{goalId,title:"社招准备",tasks:[base],uncovered:[]},undefined,day));
+ await planWrite("approvePlan",{goalId,planId:first,expectedVersion:1});
+ const original=(await goalPlans(goalId)).find(p=>p.status==="active")!;
+ const request={planId:first,expectedVersion:original.version,briefId:revised,topicId:"消息幂等",earliestDate:day,minutes:12};
+ const one=await projectDraft(goalId,{...request,followupIndex:0});check(one.tasks.length===2&&one.tasks[1].id.startsWith("project-practice:"),"单项追问不匹配");
+ const layered=await projectDraft(goalId,{...request,training:"layered"});
+ const planId=await planWrite("savePlanDraft",layered);await planWrite("approvePlan",{goalId,planId,expectedVersion:1});
+ const active=(await goalPlans(goalId)).find(p=>p.id===planId)!;
+ const steps=active.tasks.filter(t=>t.id.startsWith("project-training:")).sort((a,b)=>a.id.localeCompare(b.id));
+ check(steps.length===3&&steps[1].stage==="关键决策与取舍"&&steps[2].dependencies.includes(steps[1].id),"训练未保留追问依赖");
+ const guide={planId,planVersion:active.version,taskId:steps[1].id,title:"重复消费的处理",sources:[{materialId:mid,version:1,quote}],outline:[{title:"幂等处理",explanation:"从重复消费场景解释",application:"订单重试",sourceIndexes:[0]}],tradeoffs:[],unknowns:["精确延迟收益"],question:"你如何划定幂等键的范围？",rubric:["区分重试与不同业务请求"]};
+ await rejects(()=>tool("save_study_guide",{...guide,sources:[{materialId:mid,version:1,quote:"虚构了返工率"}]}),"导学接受了虚构引用");
+ await rejects(()=>tool("save_study_guide",{...guide,outline:[{...guide.outline[0],sourceIndexes:[1]}]}),"越界引用通过");
+ const saved=await tool("save_study_guide",guide);
+ const {taskId,planId:_,planVersion:__,...content}=guide;
+ const revision={goalId,sourceGuideId:saved.id,expectedPlanVersion:active.version,reason:"缩小验证范围",content:{...content,question:"同一订单有两次独立请求时，你如何划定幂等键的范围？"}};
+ const gid=await planWrite("reviseStudyGuide",revision);
+ await rejects(()=>planWrite("reviseStudyGuide",revision),"旧导学可覆盖修订");
+ check((await tool("read_study_guide",{id:saved.id,offset:0})).latestGuideId===gid,"旧导学无法定位最新修订");
+ await invoke("finish",{id,status:"completed",answer:"已核对"});
+ button("简历管理")!.click();
+ const picker=()=>document.querySelector<HTMLSelectElement>('[aria-label="聊天目标"]')!;
+ await waitFor(()=>[...picker().options].some(o=>o.value===goalId),"未显示社招目标");
+ picker().value=goalId;picker().dispatchEvent(new Event("change",{bubbles:true}));
+ await waitFor(()=>button("与教练讨论此项目"),"准备资料未渲染项目");
+ button("练习记录")!.click();
+ const taskList=()=>document.querySelector<HTMLSelectElement>('[aria-label="练习关联任务"]');
+ await waitFor(()=>taskList()?.options.length===4,"练习任务未载入");
+ taskList()!.value=taskId;taskList()!.dispatchEvent(new Event("change",{bubbles:true}));
+ await waitFor(()=>button("收起导学，独立作答")&&button("使用本层问题作答"),"导学或分层来源缺失");
+ check(button("作答后查看对照要点")?.disabled,"作答前可查看对照要点");
+ button("收起导学，独立作答")!.click();
+ const question=()=>document.querySelector<HTMLTextAreaElement>('[aria-label="练习问题"]')!;
+ await waitFor(()=>question().value===revision.content.question,"题目未使用最新导学");
+ const answer=document.querySelector<HTMLTextAreaElement>('[aria-label="我的回答"]')!;
+ Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(answer,"重试复用同一业务请求号，独立操作分配新的请求号。");
+ answer.dispatchEvent(new Event("input",{bubbles:true}));
+ button("保存这次作答")!.click();
+ await waitFor(()=>!button("作答后查看对照要点")?.disabled&&document.body.textContent?.includes("作答导学来源"),"作答未保存或证据未关联");
+ const [record]=await practiceRecords(goalId);
+ check(record.guideId===gid&&record.topicId==="消息幂等"&&!record.hinted,"原答来源或提示标记错误");
+ await planWrite("saveAssessment",{goalId,attemptId:record.id,expectedRevision:0,level:"independent",source:"manual",sourceDetail:"技术面试官",rationale:"区分了两类请求",evidence:"重试复用同一业务请求号",feedback:"下一题考虑消息乱序",gaps:["乱序边界"],nextReviewDate:null,correctionReason:"首次评估"});
+ await planWrite("saveMaterial",{...material,materialId:mid,expectedVersion:1,content:quote+"，已由同事复核"});
+ await rejects(()=>planWrite("recordAttempt",{goalId,planId,taskId,guideId:gid,question:revision.content.question,answer:"补充",hinted:false,variant:false}),"材料更新后仍可使用旧导学新建作答");
+ await planWrite("saveProject",{...p,projectId:pid,expectedVersion:1,changeReason:"澄清测量依据"});
+ await rejects(()=>projectDraft(goalId,{...request,planId,expectedVersion:active.version,training:"layered"}),"旧事实仍可生成新训练");
+}
