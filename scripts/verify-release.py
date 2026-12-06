@@ -118,16 +118,40 @@ def check_release(tag, commit, sha):
     print(f"{asset_name} · {asset['size']} bytes · SHA-256 {sha}")
 
 
+def verify_summary(path, tag, commit, sha):
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    page = f"{WEB}/tag/{tag}"
+    asset = f"JobTarget-{tag[1:]}-macos-arm64.zip"
+    expected = {
+        "README 下载入口": [f"[{asset}]({WEB}/download/{tag}/{asset})", f"[首次打开说明]({page})"],
+        "标签对应的提交": [f"[{tag}]({page})", f"[`{commit}`](https://github.com/{REPO}/commit/{commit})"],
+        "Latest 跳转": [f"[Latest]({WEB}/latest)", f"[{tag}]({page})", "HTTP 200"],
+        "ZIP SHA-256": [f"`{sha}`"],
+    }
+    for label, values in expected.items():
+        rows = [line for line in lines if line.startswith(f"| {label} |") and line.endswith("|")]
+        require(len(rows) == 1 and all(value in rows[0] for value in values),
+                f"运行摘要缺少或写错了「{label}」")
+    print("已回读本步骤的运行摘要文件，四项结果完整。")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag", help="expected latest release, e.g. v0.1.0")
     parser.add_argument("--commit", required=True, help="full Git SHA of the source used for release")
     parser.add_argument("--sha256", required=True, help="SHA-256 of the exact ZIP chosen for upload")
+    parser.add_argument("--require-summary", action="store_true", help="require and verify the GitHub step summary")
     args = parser.parse_args()
     require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", args.tag), "请指定正式版本号，例如 v0.1.0")
     require(re.fullmatch(r"[0-9a-fA-F]{40}", args.commit), "请提供完整的 40 位源码提交 SHA")
     require(re.fullmatch(r"[0-9a-fA-F]{64}", args.sha256), "请提供 64 位发布 ZIP SHA-256")
-    check_release(args.tag, args.commit.lower(), args.sha256.lower())
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if args.require_summary:
+        require(summary_path, "缺少 GITHUB_STEP_SUMMARY，无法发布运行摘要")
+    commit, sha = args.commit.lower(), args.sha256.lower()
+    check_release(args.tag, commit, sha)
+    if args.require_summary:
+        verify_summary(summary_path, args.tag, commit, sha)
 
 
 if __name__ == "__main__":
