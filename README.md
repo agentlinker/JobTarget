@@ -87,6 +87,18 @@ npm run tauri -- build --bundles app
 
 默认产物位于 `src-tauri/target/release/bundle/macos/JobTarget.app`。
 
+### 生成并验收本地分发 ZIP
+
+在 Apple Silicon Mac 上用 Python 3.8+ 运行以下命令。参数为本机 Git 能解析的标签或提交；本例使用 v0.1.0 的源码提交。
+
+```sh
+python3 scripts/release-mac.py da05c40
+```
+
+脚本在临时目录中导出该提交、安装锁定的 npm 依赖，并为 Rust 和原生编译器映射本机路径。正式包使用 ad-hoc 签名，ZIP 解压后检查文件内容、构建路径、签名、arm64 架构和版本。脚本另建带 smoke 功能的测试包，运行三协议和默认桌面冒烟，期间会打开测试窗口。
+
+全部通过后，终端会打印本次新建的 `release/` 子目录中的 ZIP 路径。可在该子目录运行 `shasum -a 256 -c SHA256SUMS` 复核。重复运行会生成独立目录；整个流程只生成本地产物，没有 Git 推送或 GitHub 发布步骤。
+
 界面使用 React，TypeScript Agent 负责组装上下文和多轮工具调用。模型接入支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages。Tauri 的 Rust 层负责原生网络请求、本地工具和 SQLite 持久化。自动压缩使用所选模型的有效上下文窗口和所属连接的阈值，聊天原文保留供检索。详见 [Agent 架构](docs/20261128-222423-tauri-agent-architecture.md)和[模型接入说明](docs/20261129-233623-model-access-and-chatgpt-oauth.md)。
 
 Mac 试用版的数据目录为 `~/Library/Application Support/com.agentlinker.jobtarget.tauritrial/`。业务数据位于 `workspace.sqlite`，模型连接与密钥位于 `models.sqlite`。
