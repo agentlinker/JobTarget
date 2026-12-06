@@ -103,6 +103,18 @@ python3 scripts/release-mac.py da05c40
 
 Mac 试用版的数据目录为 `~/Library/Application Support/com.agentlinker.jobtarget.tauritrial/`。业务数据位于 `workspace.sqlite`，模型连接与密钥位于 `models.sqlite`。
 
+### 发布后核对公开下载入口
+
+在 Apple Silicon Mac 或装有 Python 3.8+ 和 curl 的环境运行。传入预期的最新正式标签、打包所用的完整提交 SHA，以及**实际选定上传的 ZIP** 的 SHA-256。以下是已发布 v0.1.0 的校验参数。
+
+```sh
+python3 scripts/verify-release.py v0.1.0 \
+  --commit da05c402729b834a72cd1b692c8b96b9ad890b92 \
+  --sha256 c61da1acd75b23a55c2e26a2ab481271715db8db1fca022dd30a04b6066c3304
+```
+
+脚本匿名读取公开 main 的 README、标签、Release 附件和 About Website，跟随 Latest 跳转，并从 README 的直链将 ZIP 下载到临时目录，比较字节数及 SHA-256。全部通过时输出摘要并以 0 退出；任一环节失败会指出原因并以非零状态退出。该命令用于核对当前最新版本，发新版后应改用新版参数。
+
 ## 验收
 
 安装依赖后，可用本机模拟模型服务和临时数据库运行桌面冒烟。以下命令从仓库根目录执行，会打开测试窗口：
