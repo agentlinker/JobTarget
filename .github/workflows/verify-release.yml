@@ -1,0 +1,36 @@
+name: Verify published release
+run-name: Verify published release ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "最新正式标签，例如 v0.1.0"
+        required: true
+        type: string
+      commit:
+        description: "构建所用的完整 Git 提交 SHA（40 位）"
+        required: true
+        type: string
+      sha256:
+        description: "上传前记录的 ZIP SHA-256（64 位）"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify README, release, Latest redirect and ZIP
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          SOURCE_COMMIT: ${{ inputs.commit }}
+          ZIP_SHA256: ${{ inputs.sha256 }}
+        run: python3 scripts/verify-release.py "$RELEASE_TAG" --commit "$SOURCE_COMMIT" --sha256 "$ZIP_SHA256"
