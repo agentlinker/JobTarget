@@ -105,9 +105,20 @@ Mac 试用版的数据目录为 `~/Library/Application Support/com.agentlinker.j
 
 ### 发布后核对公开下载入口
 
-待 `main` 上的 README 下载入口更新后，打开 [Verify published release](https://github.com/agentlinker/JobTarget/actions/workflows/verify-release.yml)，点击 **Run workflow**，选择 `main`，填写发布标签、构建提交和上传前记录的 ZIP 摘要。运行摘要会列出已通过的 README 下载入口、标签提交、Latest 跳转和 ZIP 的 SHA-256。也可以在本地运行同一脚本。
+待 `main` 上的 README 下载入口更新后，在工作流页面点击 **Run workflow**，选择 `main`，填写最新正式标签、打包所用的完整提交 SHA 和上传前记录的 ZIP SHA-256。[打开 Verify published release](https://github.com/agentlinker/JobTarget/actions/workflows/verify-release.yml)
 
-在 Apple Silicon Mac 或装有 Python 3.8+ 和 curl 的环境运行。传入预期的最新正式标签、打包所用的完整提交 SHA，以及**实际选定上传的 ZIP** 的 SHA-256。以下是已发布 v0.1.0 的校验参数。
+GitHub Actions 依次执行两步。
+
+1. **摘要回归测试**使用本地样本验证完整摘要能通过，并检查缺行、下载链接错误、SHA-256 截断或缺少 `GITHUB_STEP_SUMMARY` 时是否报错。
+2. **线上发布核对**在回归测试通过后执行。打开运行页的 **Summary → verify summary**，即可看到 README 下载入口、标签对应的提交、Latest 跳转结果和回下载 ZIP 的完整 SHA-256。
+
+在仓库根目录使用 Python 3.8+ 即可运行同一组离线测试。
+
+```sh
+python3 -B scripts/test_verify_release_summary.py -v
+```
+
+本地核对线上 Release 还需要 curl 和网络连接。以下示例使用 v0.1.0 的构建提交和实际上传 ZIP 的摘要。
 
 ```sh
 python3 scripts/verify-release.py v0.1.0 \
