@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Test required release summary
+        run: python3 -B scripts/test_verify_release_summary.py -v
       - name: Verify README, release, Latest redirect and ZIP
         env:
           RELEASE_TAG: ${{ inputs.tag }}
