@@ -209,7 +209,7 @@ function App() {
   return (
     <div className="workbench">
       <nav className="workbench-nav" aria-label="工作台">
-        <div className="workbench-brand"><img src="./jobtarget-small.png" alt=""/><span>JobTarget<small>岗位导向的面试准备教练</small></span></div>
+        <div className="workbench-brand"><img src="./jobtarget-small.png" alt=""/><span>JobTarget</span></div>
         {navGroups.map(group=><React.Fragment key={group.label}>
           <div className="nav-group-label" role="presentation">{group.label}</div>
           {group.items.map(([pid,title])=><button key={pid} disabled={generating||busy||startingChat} aria-current={page===pid?"page":undefined} onClick={()=>setPage(pid)}><NavIcon id={pid}/>{title}</button>)}
@@ -252,7 +252,7 @@ function App() {
             <img src="./jobtarget-small.png" alt=""/>
             <div>
               <div className="eyebrow">{currentGoal?`当前目标 · ${currentGoal.name}`:"欢迎使用 JobTarget"}</div>
-              <h2>对照岗位找差距，把准备落到每天</h2>
+              <h2>岗位导向的面试准备教练</h2>
             </div>
           </div>
           <p className="muted">{next}</p>

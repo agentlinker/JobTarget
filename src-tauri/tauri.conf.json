@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "JobTarget",
+        "hiddenTitle": true,
         "width": 900,
         "height": 720
       }

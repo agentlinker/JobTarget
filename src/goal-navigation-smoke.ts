@@ -20,6 +20,9 @@ export async function goalNavigationSmoke(){
     const marks=document.querySelectorAll<HTMLImageElement>(".workbench-brand img, .chat-empty-head img");
     return marks.length===2 && [...marks].every(img=>img.complete && img.naturalWidth===132 && img.getBoundingClientRect().width>0);
   },"侧栏或聊天欢迎页未显示新版织布鸟");
+  if(document.querySelector(".workbench-brand")?.textContent!=="JobTarget"||
+    document.querySelector(".chat-empty-head h2")?.textContent!=="岗位导向的面试准备教练")
+    throw Error("侧栏品牌或聊天提示框文案不符合预期");
   const help=document.querySelector<HTMLButtonElement>('.coach-checklist [aria-describedby]')!;
   help.click();
   const tip=document.getElementById(help.getAttribute("aria-describedby")!)!;

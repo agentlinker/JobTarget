@@ -855,15 +855,6 @@ dialog::backdrop {
   flex-shrink: 0;
 }
 
-.workbench-brand small {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 450;
-  color: var(--text-muted);
-  margin-top: 2px;
-  letter-spacing: 0;
-}
-
 .nav-group-label {
   font-size: 11px;
   font-weight: 620;
@@ -1903,9 +1894,6 @@ section[aria-label="聊天附件"] > div:not(:last-of-type) {
   .workbench-brand img {
     width: 26px;
     height: 26px;
-  }
-  .workbench-brand small {
-    display: none;
   }
   .workbench-nav {
     padding: 12px 6px;
