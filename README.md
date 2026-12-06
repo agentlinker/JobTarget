@@ -1,5 +1,7 @@
 # JobTarget
 
+[![main 分支 CI 状态](https://github.com/agentlinker/JobTarget/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/agentlinker/JobTarget/actions/workflows/ci.yml?query=branch%3Amain)
+
 **岗位导向的面试准备教练**。把目标岗位的要求和你的经历发给 JobTarget，它会帮你找出优势和待补的地方，按可用时间安排每天的练习，再根据作答表现和面试复盘调整计划。
 
 ![JobTarget 的织布鸟，暖杏金色鸟身向前，赤陶红棕翅膀上扬](public/jobtarget-small.png)
