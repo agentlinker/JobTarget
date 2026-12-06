@@ -20,6 +20,13 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def append_summary(markdown):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as summary:
+            print(markdown, file=summary)
+
+
 def get(url, *options):
     # Disable curlrc so the public readback uses no configured credentials or uploads.
     return subprocess.check_output([
@@ -64,12 +71,14 @@ def check_release(tag, commit, sha):
     page = f"{WEB}/tag/{tag}"
     expected_url = f"{WEB}/download/{tag}/{asset_name}"
 
+    append_summary(f"### {tag} 发布后核对\n\n| 已通过的核对项 | 结果 |\n| --- | --- |")
     readme = GettingStartedLinks()
     readme.feed(get(API + "/readme?ref=main", "-H", "Accept: application/vnd.github.html+json").decode())
     readme.close()
     require(page in readme.links, "README 首次打开说明未链接到指定 Release")
     zip_url = next((link for link in readme.links if link == expected_url), None)
     require(zip_url, "README 缺少该版本的 Apple Silicon ZIP 直链")
+    append_summary(f"| README 下载入口 | [{asset_name}]({zip_url}) · [首次打开说明]({page}) |")
     print("README 下载与版本说明入口通过", flush=True)
 
     obj = api("/git/ref/tags/" + tag)["object"]
@@ -85,12 +94,14 @@ def check_release(tag, commit, sha):
     require(asset["state"] == "uploaded" and asset["browser_download_url"] == zip_url,
             "Release 附件状态或下载链接不符")
     require(asset.get("digest") == "sha256:" + sha, "GitHub 附件摘要与指定的发布 SHA-256 不符")
+    append_summary(f"| 标签对应的提交 | [{tag}]({page}) → [`{commit}`](https://github.com/{REPO}/commit/{commit}) |")
     print(f"Release {tag} → {commit}，附件 {asset['id']} 通过", flush=True)
 
     homepage = api("")["homepage"]
     require(homepage == WEB + "/latest", "About Website 未指向固定的 Latest 入口")
     landing = get(homepage, "-o", os.devnull, "-w", "%{http_code} %{url_effective}").decode()
     require(landing == "200 " + page, f"Latest 未落到指定 Release：{landing}")
+    append_summary(f"| Latest 跳转 | [Latest]({homepage}) → [{tag}]({page})（HTTP 200） |")
     print("About Latest → " + page + " (200)", flush=True)
 
     with tempfile.TemporaryDirectory(prefix="jobtarget-download-") as directory:
@@ -101,7 +112,9 @@ def check_release(tag, commit, sha):
         with local.open("rb") as f:
             for block in iter(lambda: f.read(1024 * 1024), b""):
                 digest.update(block)
-        require(digest.hexdigest() == sha, "实际下载的 ZIP 与指定的发布 SHA-256 不符")
+        actual_sha = digest.hexdigest()
+        require(actual_sha == sha, "实际下载的 ZIP 与指定的发布 SHA-256 不符")
+    append_summary(f"| ZIP SHA-256 | `{actual_sha}`（{asset['size']:,} 字节） |")
     print(f"{asset_name} · {asset['size']} bytes · SHA-256 {sha}")
 
 

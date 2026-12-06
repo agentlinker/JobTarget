@@ -105,7 +105,7 @@ Mac 试用版的数据目录为 `~/Library/Application Support/com.agentlinker.j
 
 ### 发布后核对公开下载入口
 
-待 `main` 上的 README 下载入口更新后，打开 [Verify published release](https://github.com/agentlinker/JobTarget/actions/workflows/verify-release.yml)，点击 **Run workflow**，选择 `main`，填写发布标签、构建提交和上传前记录的 ZIP 摘要。运行日志会逐项显示核对结果。也可以在本地运行同一脚本。
+待 `main` 上的 README 下载入口更新后，打开 [Verify published release](https://github.com/agentlinker/JobTarget/actions/workflows/verify-release.yml)，点击 **Run workflow**，选择 `main`，填写发布标签、构建提交和上传前记录的 ZIP 摘要。运行摘要会列出已通过的 README 下载入口、标签提交、Latest 跳转和 ZIP 的 SHA-256。也可以在本地运行同一脚本。
 
 在 Apple Silicon Mac 或装有 Python 3.8+ 和 curl 的环境运行。传入预期的最新正式标签、打包所用的完整提交 SHA，以及**实际选定上传的 ZIP** 的 SHA-256。以下是已发布 v0.1.0 的校验参数。
 
