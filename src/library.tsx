@@ -4,7 +4,6 @@ import type {Conversation} from "./core/conversations";
 import {ConversationList} from "./ui/ConversationList";
 type Library={chats:Conversation[];folders:string[]};
 import type {ConversationSearchResult} from "./core/conversation-memory";
-import {ConversationSearch} from "./ui/ConversationSearch";
 export const command=<T,>(action:string,args:object)=>invoke<T>("conversation_library",{action,args});
 export const searchHistory=(args:{goalId:string|null;query:string;beforeId?:number})=>command<ConversationSearchResult>("search",args);
 const blank:Library={chats:[],folders:[]};
@@ -27,9 +26,8 @@ export function useLibrary(goalId:string|null){
  const chat=data.chats.find(c=>c.id===id&&c.goalId===goalId);
  return {data,id,chat,select,refresh,error,act};
 }
-export function LibraryPanel({lib,busy,goalId,onOpen}:{lib:ReturnType<typeof useLibrary>;busy:boolean;goalId:string|null;onOpen:(cid:string,mid:string)=>void}){
+export function LibraryPanel({lib,busy}:{lib:ReturnType<typeof useLibrary>;busy:boolean}){
  return <ConversationList chats={lib.data.chats} selected={lib.id} groups={lib.data.folders} select={lib.select} busy={busy} error={lib.error}
- search={<ConversationSearch disabled={busy} searchHistory={searchHistory} key={goalId??""} goalId={goalId} chats={lib.data.chats} onOpen={onOpen}/>}
  create={name=>lib.act("create",{name:name||null})} createGroup={name=>lib.act("newFolder",{name})}
  renameGroup={(name,newName)=>lib.act("renameFolder",{name,newName})} deleteGroup={name=>lib.act("deleteFolder",{name})}
  move={(id,name)=>lib.act("move",{id,name:name||null})} remove={id=>lib.act("delete",{id})}/>;

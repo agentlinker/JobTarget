@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import type { MouseEvent, KeyboardEvent, ReactNode } from 'react';
+import type { MouseEvent, KeyboardEvent } from 'react';
 import type { Conversation } from '../core/conversations.ts';
 import { ConversationActions } from './ConversationActions.tsx';
 import type { ListAction, ListActions, MenuTarget } from './ConversationActions.tsx';
 
 interface Props extends ListActions {
-  search: ReactNode;
   chats: Conversation[];
   selected: string;
   select: (id: string) => void;
@@ -27,7 +26,7 @@ function contextTrigger(show: (x: number, y: number) => void) {
   };
 }
 
-export function ConversationList({ chats, selected, select, search, ...actions }: Props) {
+export function ConversationList({ chats, selected, select, ...actions }: Props) {
   const [action, setAction] = useState<ListAction | null>(null);
   const buckets = new Map<string, Conversation[]>(['', ...actions.groups].map(name => [name, []]));
   for (const chat of chats) buckets.get(chat.groupName ?? '')?.push(chat);
@@ -35,7 +34,7 @@ export function ConversationList({ chats, selected, select, search, ...actions }
     if (!actions.busy) setAction({ kind: 'menu', target, x, y });
   });
   return <nav className="conversation-list" aria-label="当前目标的对话">
-    <div className="conversation-list-head"><strong>对话</strong>{search}</div>
+    <div className="conversation-list-head"><strong>对话</strong></div>
     <button className="new-conversation" aria-label="新对话" disabled={actions.busy}
       onClick={() => actions.groups.length ? setAction({ kind: 'create' }) : void actions.create('')}>
       <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24"

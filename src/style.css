@@ -855,6 +855,17 @@ dialog::backdrop {
   flex-shrink: 0;
 }
 
+.workspace-search {
+  margin-left: auto;
+}
+
+.workbench-nav .workspace-search button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
 .nav-group-label {
   font-size: 11px;
   font-weight: 620;
@@ -1136,19 +1147,6 @@ dialog::backdrop {
   font-size: 13px;
   font-weight: 650;
   color: var(--text-secondary);
-}
-
-.conversation-list-head .chat-search button {
-  padding: 3px 7px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-secondary);
-  font-size: 15px;
-}
-
-.conversation-list-head .chat-search button:hover:not(:disabled) {
-  background: var(--border-subtle);
 }
 
 .new-conversation {
@@ -1888,8 +1886,11 @@ section[aria-label="聊天附件"] > div:not(:last-of-type) {
   }
   .workbench-brand {
     font-size: 14.5px;
-    gap: 7px;
+    gap: 3px;
     margin: 0 2px 10px;
+  }
+  .workbench-nav .workspace-search button {
+    width: 22px;
   }
   .workbench-brand img {
     width: 26px;

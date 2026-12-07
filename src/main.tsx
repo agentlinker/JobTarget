@@ -1,6 +1,6 @@
 import {CurrentChatFind} from "./ui/CurrentChatFind";
 import {ChatDiagnosis} from "./ChatDiagnosis";
-import {HistoryPage} from "./ui/HistoryView";
+import {WorkspaceSearch} from "./ui/WorkspaceSearch";
 import {ReminderSettingsView} from "./ui/ReminderSettingsView";
 import {DataView} from "./ui/DataView";
 import {RestoreNotice} from "./ui/RestoreView";
@@ -48,12 +48,12 @@ function ReadinessHelp() {
   </button>;
 }
 
-type PageId = "chat"|"goals"|"jobs"|"resumes"|"history"|"records"|"diagnosis"|"config"|"plan"|"today"|"interviews"|"data"|"reminders";
+type PageId = "chat"|"goals"|"jobs"|"resumes"|"records"|"diagnosis"|"config"|"plan"|"today"|"interviews"|"data"|"reminders";
 
 const navGroups: ReadonlyArray<{ label: string; items: ReadonlyArray<readonly [PageId, string]> }> = [
   { label: "核心准备", items: [["chat", "教练"], ["goals", "目标管理"], ["jobs", "岗位管理"], ["resumes", "简历管理"]] },
   { label: "日常推进", items: [["today", "今天"], ["plan", "复习计划"], ["diagnosis", "初始诊断"]] },
-  { label: "实战闭环", items: [["records", "练习记录"], ["interviews", "面试复盘"], ["history", "历史查找"]] },
+  { label: "实战闭环", items: [["records", "练习记录"], ["interviews", "面试复盘"]] },
   { label: "系统设置", items: [["config", "模型设置"], ["data", "数据管理"], ["reminders", "复习提醒"]] },
 ];
 
@@ -69,7 +69,6 @@ function NavIcon({ id }: { id: PageId }) {
     case "diagnosis": return <svg {...props}><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg>;
     case "records": return <svg {...props}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>;
     case "interviews": return <svg {...props}><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/><path d="M8 22h8"/></svg>;
-    case "history": return <svg {...props}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v3l2 1.5"/></svg>;
     case "config": return <svg {...props}><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v2"/><path d="M15 2v2"/><path d="M9 20v2"/><path d="M15 20v2"/><path d="M2 9h2"/><path d="M2 15h2"/><path d="M20 9h2"/><path d="M20 15h2"/></svg>;
     case "data": return <svg {...props}><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>;
     case "reminders": return <svg {...props}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>;
@@ -209,7 +208,10 @@ function App() {
   return (
     <div className="workbench">
       <nav className="workbench-nav" aria-label="工作台">
-        <div className="workbench-brand"><img src="./jobtarget-small.png" alt=""/><span>JobTarget</span></div>
+        <div className="workbench-brand"><img src="./jobtarget-small.png" alt=""/><span>JobTarget</span>
+          <WorkspaceSearch goalId={goalId} chats={lib.data.chats} disabled={busy||generating||startingChat||saving}
+            onOpen={(cid,mid)=>{lib.select(cid);setPage("chat");setJump("message-"+mid)}}/>
+        </div>
         {navGroups.map(group=><React.Fragment key={group.label}>
           <div className="nav-group-label" role="presentation">{group.label}</div>
           {group.items.map(([pid,title])=><button key={pid} disabled={generating||busy||startingChat} aria-current={page===pid?"page":undefined} onClick={()=>setPage(pid)}><NavIcon id={pid}/>{title}</button>)}
@@ -228,7 +230,6 @@ function App() {
       </header>
       {goalError&&<p role="alert">{goalError}</p>}
       <RestoreNotice/>
-      {page==="history"&&<div className="page-shell"><HistoryPage goalId={goalId??""}/></div>}
       {page==="reminders"&&<div className="page-shell"><ReminderSettingsView/></div>}
       {page==="data"&&<div className="page-shell"><DataView goal={currentGoal}/></div>}
       {(page==="today"||page==="plan")&&<div className="page-shell"><Plans discuss={async(planId,taskId)=>{const cid=await command<string>("related",{goalId,planId,taskId});await lib.refresh(cid);setPage("chat")}} openPlan={()=>setPage("plan")} key={page+(goalId??"")} todayOnly={page==="today"} goal={currentGoal} missing={ready.missing} changed={()=>refreshData(n=>n+1)}/></div>}
@@ -245,7 +246,7 @@ function App() {
         setSelection({conversation:lib.id,model:ready.id});localStorage.setItem("model",ready.id);
         setTuning(undefined);setError("");setPage("chat");
       }}/></div>}
-      {page==="chat"&&<div className="chat-layout"><LibraryPanel lib={lib} busy={busy||startingChat} goalId={goalId} onOpen={(cid,mid)=>{lib.select(cid);setJump("message-"+mid)}}/><div className="chat-column">
+      {page==="chat"&&<div className="chat-layout"><LibraryPanel lib={lib} busy={busy||startingChat}/><div className="chat-column">
       {lib.error&&<p role="alert">{lib.error}</p>}<CurrentChatFind key={lib.id} viewport={viewport} onNavigate={()=>{following.current=false}}/><div className="transcript" aria-live="polite" ref={viewport} onScroll={e=>{const el=e.currentTarget;following.current=el.scrollHeight-el.clientHeight-el.scrollTop<60}}><div className="chat-history">
         {!rows.length && !busy && <div className="chat-empty">
           <div className="chat-empty-head">
